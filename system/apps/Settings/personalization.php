@@ -63,7 +63,7 @@ if(!empty($wall)){
   $shader_link = '../../../system/users/'.$_SESSION["loginuser"].'/settings/etc/wallshader.foc';
   $_shaderId = '';
   if (preg_match('/^shader:([a-z0-9_-]+)$/', (string)$wall, $__m)
-      && in_array($__m[1], array('stars', 'nebula', 'aurora', 'fireflies', 'waves'), true)) {
+      && in_array($__m[1], array('stars', 'fireflies', 'forest', 'aurora', 'nebula', 'waves'), true)) {
     $_shaderId = $__m[1];
   }
   if($wall == 'none'){
@@ -289,29 +289,8 @@ while (false !== ($entry2=$d2->read())) {
    }
 $dir->close;
   ?>
-  <div style="padding:10px 0 4px; border-top:1px solid #ccc; margin-top:8px;">
-    <div style="font-size:20px; padding:8px 0 2px; font-weight:600; font-variant:all-small-caps;"><?echo $language_screen[$_SESSION['locale'].'_shader_label']?></div>
-    <div style="font-size:11.5px; opacity:.6; margin-bottom:8px; max-width:560px;"><?echo $language_screen[$_SESSION['locale'].'_shader_hint']?></div>
-    <div style="display:flex; flex-wrap:wrap; gap:8px;">
-      <?
-      $__shaderTiles = array(
-        'stars'  => 'background:#05070f !important; background-image:radial-gradient(1px 1px at 18% 28%, #fff, transparent), radial-gradient(1px 1px at 62% 44%, #dfe9ff, transparent), radial-gradient(1.5px 1.5px at 80% 22%, #fff, transparent), radial-gradient(1px 1px at 35% 72%, #cfd8ff, transparent), radial-gradient(1px 1px at 72% 78%, #fff, transparent) !important;',
-        'nebula' => 'background:radial-gradient(circle at 32% 38%, #6a2f9e 0%, #241041 45%, #06050e 100%) !important;',
-        'aurora' => 'background:radial-gradient(ellipse at 50% 58%, rgba(60,255,180,.55), transparent 62%), linear-gradient(180deg, #04070f 0%, #06251c 48%, #0a1830 100%) !important;',
-        'fireflies' => 'background:radial-gradient(circle at 62% 58%, #c8d66a 0%, #22321f 18%, #050c09 68%) !important;',
-        'waves' => 'background:radial-gradient(circle at 72% 24%, #dfe8ff 0%, #123152 30%, #06101f 78%) !important;',
-      );
-      foreach ($__shaderTiles as $__sid => $__style):
-      ?>
-      <div class="ui-button ui-widget ui-corner-all ui-forest-blink"
-           title="<?echo htmlspecialchars($language_screen[$_SESSION['locale'].'_shader_'.$__sid])?>"
-           onClick="loadwall<?echo $AppID?>({id:'shader:<?echo $__sid?>'});"
-           style="-webkit-user-select:none; cursor:pointer; user-select:none; padding:0; margin:0; width:80px; height:80px; border-radius:8px; overflow:hidden; display:flex; align-items:flex-end; <?echo $__style?>">
-        <span style="display:block; width:100%; text-align:center; font-size:10.5px; line-height:1.2; color:#eef3ff; padding:4px 2px; background:rgba(0,0,0,.5);"><?echo htmlspecialchars($language_screen[$_SESSION['locale'].'_shader_'.$__sid])?></span>
-      </div>
-      <? endforeach; ?>
-    </div>
   </div>
+v>
 </div>
 </div>
 <?

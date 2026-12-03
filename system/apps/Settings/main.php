@@ -68,7 +68,7 @@ if (is_file($settings . '/etc/theme.src')) {
 $dark = is_file($settings . '/etc/dark.foc') && trim((string)@file_get_contents($settings . '/etc/dark.foc')) === '1';
 
 /* обои: статичная картинка или анимированный шейдер */
-$shaderModes = array('stars', 'nebula', 'aurora', 'fireflies', 'waves');
+$shaderModes = array('stars', 'fireflies', 'forest', 'aurora');
 $wallShader = '';
 $shaderFile = $settings . '/etc/wallshader.foc';
 if (is_file($shaderFile)) {
@@ -92,11 +92,10 @@ foreach (glob($DOC . '/system/core/design/walls/*') as $wf) {
     );
 }
 $shaderPreview = array(
-    'stars' => 'background:#05070f; background-image:radial-gradient(1px 1px at 18% 28%, #fff, transparent), radial-gradient(1px 1px at 62% 44%, #dfe9ff, transparent), radial-gradient(1.5px 1.5px at 80% 22%, #fff, transparent), radial-gradient(1px 1px at 35% 72%, #cfd8ff, transparent);',
-    'nebula' => 'background:radial-gradient(circle at 32% 38%, #6a2f9e 0%, #241041 45%, #06050e 100%);',
-    'aurora' => 'background:radial-gradient(ellipse at 50% 58%, rgba(60,255,180,.55), transparent 62%), linear-gradient(180deg, #04070f 0%, #06251c 48%, #0a1830 100%);',
-    'fireflies' => 'background:radial-gradient(circle at 62% 58%, #c8d66a 0%, #22321f 18%, #050c09 68%);',
-    'waves' => 'background:radial-gradient(circle at 72% 24%, #dfe8ff 0%, #123152 30%, #06101f 78%);',
+    'stars' => 'background:#000; background-image:radial-gradient(1.2px 1.2px at 18% 28%, #fff, transparent), radial-gradient(1px 1px at 62% 44%, #fff, transparent), radial-gradient(1px 1px at 80% 22%, #e9eef7, transparent), radial-gradient(1px 1px at 35% 72%, #dfe6f2, transparent), radial-gradient(1px 1px at 72% 84%, #fff, transparent);',
+    'fireflies' => 'background:radial-gradient(circle at 60% 56%, rgba(255,232,150,.95) 0%, rgba(150,170,90,.22) 9%, #0a1410 42%, #050a08 100%);',
+    'forest' => 'background:linear-gradient(180deg, #05080c 0%, #0b1318 52%, #060a09 100%), radial-gradient(circle at 30% 28%, rgba(220,230,220,.35), transparent 26%); background-blend-mode:screen;',
+    'aurora' => 'background:radial-gradient(ellipse at 50% 46%, rgba(40,180,140,.45), transparent 58%), linear-gradient(180deg, #04070c 0%, #07131a 55%, #040806 100%);',
 );
 $swatches = array('#5fe08c', '#63b3ff', '#b48cff', '#ff8fab', '#ffb454', '#8ee06a', '#ff6b6b', '#64d2c8');
 $zones = array('Europe/Moscow', 'Europe/Kaliningrad', 'Europe/Samara', 'Asia/Yekaterinburg', 'Asia/Novosibirsk', 'Asia/Krasnoyarsk', 'Asia/Irkutsk', 'Asia/Vladivostok', 'Europe/Kiev', 'Europe/Minsk', 'Asia/Almaty', 'UTC');
