@@ -121,7 +121,7 @@ if ($action === 'wallpaper') {
     if (!is_dir($etc)) { @mkdir($etc, 0777, true); }
     $shaderFile = $etc . '/wallshader.foc';
     $wallFile = $etc . '/wall.jpg';
-    $modes = array('stars', 'fireflies', 'forest', 'aurora');
+    $modes = array('stars', 'fireflies', 'forest', 'aurora', 'lake', 'snow', 'mist');
     $legacy = array('nebula' => 'stars', 'waves' => 'forest');
     if (isset($legacy[$wall])) { $wall = $legacy[$wall]; }
 

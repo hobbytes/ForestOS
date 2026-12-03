@@ -186,7 +186,7 @@
         /* старые id (nebula, waves) — к новым тематическим режимам */
         $legacy = array('nebula' => 'stars', 'waves' => 'forest');
         if (isset($legacy[$sid])) { $sid = $legacy[$sid]; }
-        if (in_array($sid, array('stars', 'fireflies', 'forest', 'aurora'), true)) {
+        if (in_array($sid, array('stars', 'fireflies', 'forest', 'aurora', 'lake', 'snow', 'mist'), true)) {
           $wallShader = $sid;
           $mainwall = $emptyImage;
           return;

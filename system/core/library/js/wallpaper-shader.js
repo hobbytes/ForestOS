@@ -14,7 +14,7 @@
 (function () {
   'use strict';
 
-  var MODES = { stars: 0, fireflies: 1, forest: 2, aurora: 3 };
+  var MODES = { stars: 0, fireflies: 1, forest: 2, aurora: 3, lake: 4, snow: 5, mist: 6 };
   /* старые id из сохранённых настроек */
   var LEGACY = { nebula: 'stars', waves: 'forest' };
 
@@ -69,7 +69,7 @@
     '  vec3 col = vec3(0.0);',
     '  col += vec3(0.004, 0.006, 0.012) * f.y;',
 
-    '  for (int i = 0; i < 44; i++){',
+    '  for (int i = 0; i < 60; i++){',
     '    float fi = float(i);',
     '    vec2 sf = vec2(hash1(fi * 1.37), hash1(fi * 2.71));',
     '    vec2 d = p - (sf - 0.5) * ext * 0.96;',
@@ -194,6 +194,93 @@
     '  return col * vig;',
     '}',
 
+    /* луна над водой: отражение, рябь, тёмный берег */
+    'vec3 modeLake(vec2 f, vec2 p, vec2 ext, float t){',
+    '  vec3 col = vec3(0.014, 0.020, 0.028);',
+    '  col += vec3(0.012, 0.018, 0.024) * f.y;',
+
+    '  vec2 moon = vec2(0.64, 0.74);',
+    '  vec2 mp = (moon - 0.5) * ext;',
+    '  float md = length(p - mp);',
+    '  col += exp(-pow(md / 0.028, 2.0)) * vec3(1.0, 1.0, 0.95) * 1.15;',
+    '  col += exp(-pow(md / 0.17, 2.0)) * vec3(0.10, 0.13, 0.15);',
+
+    '  float horizon = 0.44;',
+    '  if (f.y < horizon){',
+    '    float deep = smoothstep(horizon, 0.0, f.y);',
+    '    vec3 water = vec3(0.004, 0.010, 0.018);',
+    '    float refl = exp(-pow(abs(f.x - moon.x) / (0.055 + 0.30 * (horizon - f.y)), 2.0));',
+    '    float ripple = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(f.y * 260.0 + fbm(vec2(f.x * 7.0, f.y * 26.0 + t * 0.35)) * 7.0), 2.0);',
+    '    water += refl * ripple * vec3(0.42, 0.46, 0.48) * deep;',
+    '    col = mix(col, water, smoothstep(horizon + 0.004, horizon - 0.004, f.y));',
+    '  } else {',
+    '    float d = f.y - horizon;',
+    '    col *= 1.0 - 0.25 * exp(-d * 40.0);',
+    '  }',
+
+    /* тёмная кромка леса на берегу */
+    '  float treeTop = horizon + 0.010 + treeLine(f.x, 9.0, 0.7) * 0.12;',
+    '  float mask = smoothstep(treeTop + 0.003, treeTop - 0.003, f.y) * (1.0 - smoothstep(horizon + 0.003, horizon - 0.003, f.y));',
+    '  col = mix(col, vec3(0.004, 0.008, 0.008), mask);',
+
+    '  float vig = 1.0 - 0.30 * dot(f - 0.5, f - 0.5);',
+    '  return col * vig;',
+    '}',
+
+    /* первый снег: редкие медленные снежинки над елями */
+    'vec3 modeSnow(vec2 f, vec2 p, vec2 ext, float t){',
+    '  vec3 col = vec3(0.014, 0.020, 0.030);',
+    '  col += vec3(0.018, 0.024, 0.034) * f.y;',
+
+    '  for (int i = 0; i < 60; i++){',
+    '    float fi = float(i);',
+    '    float speed = 0.008 + 0.018 * hash1(fi * 5.11);',
+    '    float fy = fract(hash1(fi * 2.37) + t * speed);',
+    '    float fx = fract(hash1(fi * 7.9) + 0.012 * sin(t * 0.6 + fi * 1.7));',
+    '    vec2 d = p - (vec2(fx, fy) - 0.5) * ext;',
+    '    float r = 0.0018 + 0.0018 * hash1(fi * 3.3);',
+    '    float tw = 0.55 + 0.45 * sin(t * 0.9 + fi * 2.1);',
+    '    col += exp(-pow(length(d) / r, 2.0)) * 0.55 * tw * vec3(0.92, 0.96, 1.0);',
+    '  }',
+
+    '  for (int l = 0; l < 2; l++){',
+    '    float fl = float(l);',
+    '    float edge = 0.22 - fl * 0.06 + treeLine(f.x, 7.0 + fl * 9.0, 0.8 + fl * 0.6) * 0.9;',
+    '    float mask = smoothstep(edge + 0.004, edge - 0.004, f.y);',
+    '    vec3 tree = mix(vec3(0.022, 0.032, 0.042), vec3(0.006, 0.010, 0.014), fl);',
+    '    col = mix(col, tree, mask);',
+    '  }',
+
+    '  float vig = 1.0 - 0.30 * dot(f - 0.5, f - 0.5);',
+    '  return col * vig;',
+    '}',
+
+    /* туман: мягкие слои дымки над едва различимым лесом */
+    'vec3 modeMist(vec2 f, vec2 p, vec2 ext, float t){',
+    '  vec3 col = vec3(0.055, 0.060, 0.062);',
+    '  col += vec3(0.030, 0.034, 0.036) * f.y;',
+
+    '  vec2 moon = vec2(0.72, 0.72);',
+    '  float md = length(p - (moon - 0.5) * ext);',
+    '  col += exp(-pow(md / 0.16, 2.0)) * vec3(0.085, 0.095, 0.092);',
+    '  float far = 0.30 + treeLine(f.x, 13.0, 0.55) * 0.50;',
+    '  col = mix(col, vec3(0.032, 0.038, 0.038), smoothstep(far + 0.005, far - 0.005, f.y));',
+
+    '  for (int i = 0; i < 4; i++){',
+    '    float fi = float(i);',
+    '    float y = 0.26 + fi * 0.135;',
+    '    float n = fbm(vec2(f.x * 3.2 + t * (0.014 + fi * 0.004), f.y * 1.8 + fi * 2.3));',
+    '    float band = exp(-pow((f.y - y - (n - 0.5) * 0.20) / (0.075 + fi * 0.025), 2.0));',
+    '    col = mix(col, vec3(0.175, 0.190, 0.188), band * (0.55 - fi * 0.07));',
+    '  }',
+
+    '  float edge = 0.18 + treeLine(f.x, 3.0, 0.7) * 0.60;',
+    '  col = mix(col, vec3(0.020, 0.026, 0.026), smoothstep(edge + 0.006, edge - 0.006, f.y));',
+
+    '  float vig = 1.0 - 0.22 * dot(f - 0.5, f - 0.5);',
+    '  return col * vig;',
+    '}',
+
     'void main(){',
     '  vec2 f = gl_FragCoord.xy / uRes;',
     '  float unit = min(uRes.x, uRes.y);',
@@ -204,7 +291,10 @@
     '  if (uMode == 0) { col = modeStars(f, p, ext, t); }',
     '  else if (uMode == 1) { col = modeFireflies(f, p, ext, t); }',
     '  else if (uMode == 2) { col = modeForest(f, p, ext, t); }',
-    '  else { col = modeAurora(f, p, ext, t); }',
+    '  else if (uMode == 3) { col = modeAurora(f, p, ext, t); }',
+    '  else if (uMode == 4) { col = modeLake(f, p, ext, t); }',
+    '  else if (uMode == 5) { col = modeSnow(f, p, ext, t); }',
+    '  else { col = modeMist(f, p, ext, t); }',
     '  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);',
     '}'
   ].join('\n');
