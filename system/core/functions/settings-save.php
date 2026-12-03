@@ -114,4 +114,48 @@ if ($action === 'dark') {
     exit;
 }
 
+if ($action === 'wallpaper') {
+    /* обои: статичная картинка из design/walls или анимированный шейдер */
+    $wall = isset($_POST['wall']) ? (string)$_POST['wall'] : '';
+    $etc = $settings . '/etc';
+    if (!is_dir($etc)) { @mkdir($etc, 0777, true); }
+    $shaderFile = $etc . '/wallshader.foc';
+    $wallFile = $etc . '/wall.jpg';
+    $modes = array('stars', 'nebula', 'aurora', 'fireflies', 'waves');
+
+    if ($wall === 'none') {
+        @unlink($shaderFile);
+        @unlink($wallFile);
+        echo json_encode(array('ok' => true, 'kind' => 'none'));
+        exit;
+    }
+
+    if (preg_match('/^shader:([a-z0-9_-]+)$/', $wall, $m) && in_array($m[1], $modes, true)) {
+        if (@file_put_contents($shaderFile, $m[1]) === false) {
+            st_fail('write_failed', 500);
+        }
+        @chmod($shaderFile, 0666);
+        @unlink($wallFile);
+        echo json_encode(array('ok' => true, 'kind' => 'shader', 'shader' => $m[1]));
+        exit;
+    }
+
+    $name = basename($wall);
+    $src = $doc . '/system/core/design/walls/' . $name;
+    if ($name === '' || !is_file($src)) {
+        st_fail('no_wall', 404);
+    }
+    if (!@copy($src, $wallFile)) {
+        st_fail('write_failed', 500);
+    }
+    @chmod($wallFile, 0666);
+    @unlink($shaderFile);
+    echo json_encode(array(
+        'ok' => true,
+        'kind' => 'image',
+        'url' => 'system/users/' . $login . '/settings/etc/wall.jpg?t=' . filemtime($wallFile),
+    ));
+    exit;
+}
+
 st_fail('unknown_action', 404);

@@ -66,6 +66,38 @@ if (is_file($settings . '/etc/theme.src')) {
     $currentThemeFile = trim((string)@file_get_contents($settings . '/etc/theme.src'));
 }
 $dark = is_file($settings . '/etc/dark.foc') && trim((string)@file_get_contents($settings . '/etc/dark.foc')) === '1';
+
+/* обои: статичная картинка или анимированный шейдер */
+$shaderModes = array('stars', 'nebula', 'aurora', 'fireflies', 'waves');
+$wallShader = '';
+$shaderFile = $settings . '/etc/wallshader.foc';
+if (is_file($shaderFile)) {
+    $sid = trim((string)@file_get_contents($shaderFile));
+    if (in_array($sid, $shaderModes, true)) { $wallShader = $sid; }
+}
+$wallImgFile = $settings . '/etc/wall.jpg';
+$wallImgUrl = '';
+$wallImgHash = '';
+if (is_file($wallImgFile)) {
+    $wallImgUrl = 'system/users/' . $login . '/settings/etc/wall.jpg?t=' . filemtime($wallImgFile);
+    $wallImgHash = md5_file($wallImgFile);
+}
+$wallList = array();
+foreach (glob($DOC . '/system/core/design/walls/*') as $wf) {
+    if (!is_file($wf)) { continue; }
+    $wallList[] = array(
+        'file' => basename($wf),
+        'url' => 'system/core/design/walls/' . basename($wf),
+        'hash' => md5_file($wf),
+    );
+}
+$shaderPreview = array(
+    'stars' => 'background:#05070f; background-image:radial-gradient(1px 1px at 18% 28%, #fff, transparent), radial-gradient(1px 1px at 62% 44%, #dfe9ff, transparent), radial-gradient(1.5px 1.5px at 80% 22%, #fff, transparent), radial-gradient(1px 1px at 35% 72%, #cfd8ff, transparent);',
+    'nebula' => 'background:radial-gradient(circle at 32% 38%, #6a2f9e 0%, #241041 45%, #06050e 100%);',
+    'aurora' => 'background:radial-gradient(ellipse at 50% 58%, rgba(60,255,180,.55), transparent 62%), linear-gradient(180deg, #04070f 0%, #06251c 48%, #0a1830 100%);',
+    'fireflies' => 'background:radial-gradient(circle at 62% 58%, #c8d66a 0%, #22321f 18%, #050c09 68%);',
+    'waves' => 'background:radial-gradient(circle at 72% 24%, #dfe8ff 0%, #123152 30%, #06101f 78%);',
+);
 $swatches = array('#5fe08c', '#63b3ff', '#b48cff', '#ff8fab', '#ffb454', '#8ee06a', '#ff6b6b', '#64d2c8');
 $zones = array('Europe/Moscow', 'Europe/Kaliningrad', 'Europe/Samara', 'Asia/Yekaterinburg', 'Asia/Novosibirsk', 'Asia/Krasnoyarsk', 'Asia/Irkutsk', 'Asia/Vladivostok', 'Europe/Kiev', 'Europe/Minsk', 'Asia/Almaty', 'UTC');
 
@@ -124,6 +156,15 @@ $AppContainer->StartContainer();
 .set-theme:hover{ background:#f2f3f5; }
 .set-theme.is-on{ border-color:var(--set-accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--set-accent) 20%, transparent); }
 .set-theme-dot{ width:12px; height:12px; border-radius:50%; }
+.set-walls{ display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+.set-wall{ width:104px; padding:0; border:1px solid #d9dbe0; border-radius:10px; background:#fff; overflow:hidden;
+  cursor:default; display:flex; flex-direction:column; }
+.set-wall:hover{ border-color:#b9bdc5; }
+.set-wall.is-on{ border-color:var(--set-accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--set-accent) 24%, transparent); }
+.set-wall-prev{ display:block; height:62px; background-size:cover; background-position:center; }
+.set-wall-name{ display:block; padding:6px 4px; font:600 10.5px/1.15 inherit; color:#3a4048; text-align:center; }
+.set-wall-empty .set-wall-prev{ display:flex; align-items:center; justify-content:center; font:900 11px/1 inherit;
+  color:#c0392b; background:#fdeceb; }
 .set-seg{ display:inline-flex; background:#eff0f3; border-radius:9px; padding:2px; }
 .set-seg button{ border:0; background:transparent; padding:6px 12px; border-radius:7px; font:600 12px/1 inherit; color:#5a6068; cursor:default; }
 .set-seg button.is-on{ background:#fff; color:#151a17; box-shadow:0 1px 3px rgba(0,0,0,.12); }
@@ -160,6 +201,7 @@ $AppContainer->StartContainer();
   <aside class="set-side">
     <div class="set-side-title"><? echo htmlspecialchars($T('settings_label')) ?></div>
     <button type="button" class="set-nav is-on" data-nav="look"><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><circle cx="9" cy="9.6" r="1.17" fill="currentColor" stroke="none"/><circle cx="14.6" cy="9.6" r="1.17" fill="currentColor" stroke="none"/><circle cx="12" cy="14.6" r="1.17" fill="currentColor" stroke="none"/></svg></span><? echo htmlspecialchars($T('nav_look')) ?></button>
+    <button type="button" class="set-nav" data-nav="wall"><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="5" width="17.6" height="14" rx="2.6"/><path d="m5.4 16.4 4.2-4.6 3 3.2 2.4-2.6 3.6 4"/><circle cx="15.8" cy="9" r="1.3" fill="currentColor" stroke="none"/></svg></span><? echo htmlspecialchars($T('nav_wall')) ?></button>
     <button type="button" class="set-nav" data-nav="dock"><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8.4" width="18" height="7.4" rx="3.6"/><circle cx="8" cy="12.1" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="12.1" r="1.15" fill="currentColor" stroke="none"/><circle cx="16" cy="12.1" r="1.15" fill="currentColor" stroke="none"/></svg></span><? echo htmlspecialchars($T('nav_dock')) ?></button>
     <button type="button" class="set-nav" data-nav="autorun"><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M10.4 9 15 12l-4.6 3z" fill="currentColor" stroke="none"/></svg></span><? echo htmlspecialchars($T('nav_autorun')) ?></button>
     <button type="button" class="set-nav" data-nav="lang"><span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.3 2.3 3.4 5.1 3.4 8.2s-1.1 5.9-3.4 8.2c-2.3-2.3-3.4-5.1-3.4-8.2S9.7 6.1 12 3.8z"/></svg></span><? echo htmlspecialchars($T('nav_lang')) ?></button>
@@ -250,6 +292,40 @@ $AppContainer->StartContainer();
           <input type="range" class="set-slider" id="set-bsize<?echo $AppID?>" min="8" max="18" step="1" value="<? echo $btnSize ?>">
           <span class="set-val" id="set-bsize-val<?echo $AppID?>"><? echo $btnSize ?></span>
         </div>
+      </div>
+    </section>
+
+    <section class="set-pane" data-pane="wall">
+      <h2 class="set-h"><? echo htmlspecialchars($T('wall_title')) ?></h2>
+      <p class="set-sub"><? echo htmlspecialchars($T('wall_sub')) ?></p>
+
+      <div class="set-card">
+        <div class="set-lbl"><? echo htmlspecialchars($T('wall_animated')) ?></div>
+        <div class="set-walls">
+          <? foreach ($shaderModes as $sm): ?>
+            <button type="button" class="set-wall<? echo $wallShader === $sm ? ' is-on' : '' ?>" data-wall="shader:<? echo $sm ?>">
+              <span class="set-wall-prev" style="<? echo $shaderPreview[$sm] ?>"></span>
+              <span class="set-wall-name"><? echo htmlspecialchars($T('shader_' . $sm)) ?></span>
+            </button>
+          <? endforeach; ?>
+        </div>
+      </div>
+
+      <div class="set-card">
+        <div class="set-lbl"><? echo htmlspecialchars($T('wall_pictures')) ?></div>
+        <div class="set-walls">
+          <? foreach ($wallList as $wf): ?>
+            <button type="button" class="set-wall<? echo (!$wallShader && $wallImgHash !== '' && $wf['hash'] === $wallImgHash) ? ' is-on' : '' ?>" data-wall="<? echo htmlspecialchars($wf['file']) ?>">
+              <span class="set-wall-prev" style="background-image:url(<? echo htmlspecialchars($wf['url']) ?>)"></span>
+              <span class="set-wall-name"><? echo htmlspecialchars(pathinfo($wf['file'], PATHINFO_FILENAME)) ?></span>
+            </button>
+          <? endforeach; ?>
+          <button type="button" class="set-wall set-wall-empty<? echo (!$wallShader && $wallImgHash === '') ? ' is-on' : '' ?>" data-wall="none">
+            <span class="set-wall-prev"><? echo htmlspecialchars($T('wall_remove')) ?></span>
+            <span class="set-wall-name"><? echo htmlspecialchars($T('wall_remove')) ?></span>
+          </button>
+        </div>
+        <div class="set-hint" style="margin-top:10px;"><? echo htmlspecialchars($T('wall_hint')) ?></div>
       </div>
     </section>
 
@@ -435,6 +511,27 @@ $AppContainer->StartContainer();
       root.querySelectorAll('[data-frame]').forEach(function(x){ x.classList.toggle('is-on', x === b); });
       document.documentElement.setAttribute('data-fo-frame', frameOn ? 'accent' : 'plain');
       saveAppearance(frameOn).then(function(){ toast(frameOn ? T.toast_frame_on : T.toast_frame_off); });
+    });
+  });
+
+  /* wallpaper (pictures and animated shaders) */
+  function applyWall(kind, value){
+    if(!window.FO_WALL) return;
+    if(kind === 'shader'){ window.FO_WALL.setShader(value); }
+    else if(kind === 'image'){ window.FO_WALL.setImage(value); }
+    else { window.FO_WALL.setImage(''); }
+  }
+  root.querySelectorAll('[data-wall]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var wall = b.getAttribute('data-wall');
+      post('system/core/functions/settings-save.php', {action: 'wallpaper', wall: wall, token: TOKEN})
+        .then(function(res){
+          if(!res || res.ok === false){ toast(T.toast_save_fail); return; }
+          applyWall(res.kind, res.kind === 'shader' ? res.shader : res.url);
+          root.querySelectorAll('[data-wall]').forEach(function(x){ x.classList.toggle('is-on', x === b); });
+          toast(T.toast_wall_saved);
+        })
+        .catch(function(){ toast(T.toast_save_fail); });
     });
   });
 
