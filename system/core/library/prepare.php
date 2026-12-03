@@ -183,7 +183,7 @@
       $shaderFile = 'system/users/'.$_SESSION["loginuser"].'/settings/etc/wallshader.foc';
       if (is_file($shaderFile)) {
         $sid = trim((string)@file_get_contents($shaderFile));
-        if (in_array($sid, array('stars', 'nebula', 'aurora'), true)) {
+        if (in_array($sid, array('stars', 'nebula', 'aurora', 'fireflies', 'waves'), true)) {
           $wallShader = $sid;
           $mainwall = $emptyImage;
           return;

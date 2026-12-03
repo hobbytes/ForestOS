@@ -63,7 +63,7 @@ if(!empty($wall)){
   $shader_link = '../../../system/users/'.$_SESSION["loginuser"].'/settings/etc/wallshader.foc';
   $_shaderId = '';
   if (preg_match('/^shader:([a-z0-9_-]+)$/', (string)$wall, $__m)
-      && in_array($__m[1], array('stars', 'nebula', 'aurora'), true)) {
+      && in_array($__m[1], array('stars', 'nebula', 'aurora', 'fireflies', 'waves'), true)) {
     $_shaderId = $__m[1];
   }
   if($wall == 'none'){
@@ -298,6 +298,8 @@ $dir->close;
         'stars'  => 'background:#05070f !important; background-image:radial-gradient(1px 1px at 18% 28%, #fff, transparent), radial-gradient(1px 1px at 62% 44%, #dfe9ff, transparent), radial-gradient(1.5px 1.5px at 80% 22%, #fff, transparent), radial-gradient(1px 1px at 35% 72%, #cfd8ff, transparent), radial-gradient(1px 1px at 72% 78%, #fff, transparent) !important;',
         'nebula' => 'background:radial-gradient(circle at 32% 38%, #6a2f9e 0%, #241041 45%, #06050e 100%) !important;',
         'aurora' => 'background:radial-gradient(ellipse at 50% 58%, rgba(60,255,180,.55), transparent 62%), linear-gradient(180deg, #04070f 0%, #06251c 48%, #0a1830 100%) !important;',
+        'fireflies' => 'background:radial-gradient(circle at 62% 58%, #c8d66a 0%, #22321f 18%, #050c09 68%) !important;',
+        'waves' => 'background:radial-gradient(circle at 72% 24%, #dfe8ff 0%, #123152 30%, #06101f 78%) !important;',
       );
       foreach ($__shaderTiles as $__sid => $__style):
       ?>

@@ -60,12 +60,16 @@ ru_shader_hint = Живой фон на WebGL. Вернуться к карти�
 ru_shader_stars = Звёздное небо
 ru_shader_nebula = Туманность
 ru_shader_aurora = Сияние
+ru_shader_fireflies = Светлячки
+ru_shader_waves = Море
 
 en_shader_label = Animated wallpaper
 en_shader_hint = A live WebGL background. Switch back to a picture right here — pick one above.
 en_shader_stars = Starfield
 en_shader_nebula = Nebula
 en_shader_aurora = Aurora
+en_shader_fireflies = Fireflies
+en_shader_waves = Moonlit sea
 
 [etc]
 ru_restart  = Перезагрузить
