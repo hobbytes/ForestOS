@@ -1,15 +1,15 @@
 /**
  * Forest OS — анимированные обои (WebGL).
  *
- * Тематические, спокойные фоны: ночное небо, светлячки, лес в тумане и
- * сияние над лесом. Мало деталей, много воздуха: чёрное небо, белые звёзды,
- * тёплые огоньки, силуэты елей.
+ * Тематические спокойные фоны: ночное небо, светлячки, лес в тумане и
+ * сияние над лесом.
  *
- * Координаты считаются от меньшей стороны экрана (p), поэтому на телефоне
- * звёзды и огоньки круглые, а не растянутые.
- *
- * Уважает prefers-reduced-motion (один кадр), пауза при скрытой вкладке,
- * ограничение DPR, запасной вариант на Canvas 2D без WebGL.
+ * Система координат:
+ *   f   — 0..1 по экрану (x слева направо, y снизу вверх): раскладка;
+ *   p   — пиксели, нормированные на МЕНЬШУЮ сторону: круглые формы,
+ *         одинаковый размер деталей на телефоне и на мониторе;
+ *   ext — полные размеры экрана в единицах p (ext = uRes / min(uRes)).
+ * Поэтому на телефоне картинка не растягивается и не «раздувается».
  */
 (function () {
   'use strict';
@@ -65,145 +65,146 @@
     '}',
 
     /* редкие белые звёзды и падающая звезда */
-    'vec3 modeStars(vec2 uv, vec2 p, float t){',
+    'vec3 modeStars(vec2 f, vec2 p, vec2 ext, float t){',
     '  vec3 col = vec3(0.0);',
-    '  col += vec3(0.004, 0.006, 0.012) * (0.35 + 0.65 * uv.y);',
+    '  col += vec3(0.004, 0.006, 0.012) * f.y;',
 
-    '  for (int i = 0; i < 48; i++){',
+    '  for (int i = 0; i < 44; i++){',
     '    float fi = float(i);',
-    '    vec2 sp = vec2(hash1(fi * 1.37) - 0.5, (hash1(fi * 2.71) - 0.5) * 0.92);',
-    '    sp.x += 0.003 * sin(t * 0.05 + fi);',
-    '    float d = length(p - sp);',
+    '    vec2 sf = vec2(hash1(fi * 1.37), hash1(fi * 2.71));',
+    '    vec2 d = p - (sf - 0.5) * ext * 0.96;',
     '    float bright = 0.30 + 0.70 * pow(hash1(fi * 4.19), 2.0);',
-    '    float r = 0.0016 + 0.0018 * bright;',
-    '    float core = exp(-pow(d / r, 2.0));',
-    '    float halo = exp(-pow(d / (r * 4.0), 2.0)) * 0.10;',
-    '    float tw = 0.80 + 0.20 * sin(t * (0.35 + hash1(fi * 6.7) * 0.7) + fi * 1.3);',
-    '    col += (core + halo) * bright * tw * vec3(1.0, 1.0, 1.0);',
+    '    float r = 0.0011 + 0.0017 * bright;',
+    '    float core = exp(-pow(length(d) / r, 2.0));',
+    '    float halo = exp(-pow(length(d) / (r * 5.0), 2.0)) * 0.10;',
+    '    float tw = 0.82 + 0.18 * sin(t * (0.30 + hash1(fi * 6.7) * 0.55) + fi * 1.3);',
+    '    col += (core + halo) * bright * tw;',
     '  }',
 
-    '  float period = 11.0;',
+    '  float period = 12.0;',
     '  float k = floor(t / period);',
     '  float ph = fract(t / period);',
-    '  if (ph < 0.09){',
+    '  if (ph < 0.07){',
     '    float seed = hash1(k * 3.3);',
-    '    vec2 start = vec2(mix(-0.55, 0.55, seed), mix(0.34, 0.46, hash1(k + 5.0)));',
+    '    vec2 start = vec2(mix(-0.40, 0.40, seed), ext.y * 0.22);',
     '    vec2 dir = normalize(vec2(0.85, -0.5));',
-    '    float prog = ph / 0.09;',
-    '    vec2 head = start + dir * prog * 0.9;',
+    '    float prog = ph / 0.07;',
+    '    vec2 head = start + dir * prog * 0.85;',
     '    vec2 d = p - head;',
     '    float along = dot(d, dir);',
     '    float perp = abs(dot(d, vec2(-dir.y, dir.x)));',
-    '    float tail = smoothstep(0.0012, 0.0, perp) * smoothstep(0.11, 0.0, along);',
-    '    col += tail * vec3(1.0) * pow(1.0 - prog, 1.6) * 0.9;',
+    '    float tail = smoothstep(0.0010, 0.0, perp) * smoothstep(0.10, 0.0, along);',
+    '    col += tail * pow(1.0 - prog, 1.6) * 0.9;',
     '  }',
     '  return col;',
     '}',
 
-    /* несколько тёплых огоньков над тёмной травой */
-    'vec3 modeFireflies(vec2 uv, vec2 p, float t){',
-    '  vec3 col = vec3(0.008, 0.016, 0.011);',
-    '  col += smoothstep(0.12, -0.55, p.y) * vec3(0.022, 0.042, 0.028);',
+    /* несколько тёплых огоньков */
+    'vec3 modeFireflies(vec2 f, vec2 p, vec2 ext, float t){',
+    '  vec3 col = vec3(0.006, 0.012, 0.009);',
+    '  col += smoothstep(0.35, 0.0, f.y) * vec3(0.016, 0.030, 0.020);',
 
-    '  for (int i = 0; i < 15; i++){',
+    '  for (int i = 0; i < 14; i++){',
     '    float fi = float(i);',
-    '    vec2 base = vec2(hash1(fi * 3.1) - 0.5, (hash1(fi * 5.7) - 0.5) * 0.85);',
+    '    vec2 base = (vec2(hash1(fi * 3.1), hash1(fi * 5.7)) - 0.5) * ext * 0.90;',
     '    float sp = 0.10 + 0.10 * hash1(fi * 7.3);',
-    '    vec2 off = vec2(sin(t * sp + fi * 2.1), cos(t * sp * 0.8 + fi * 1.7)) * (0.035 + 0.045 * hash1(fi * 9.1));',
+    '    vec2 off = vec2(sin(t * sp + fi * 2.1), cos(t * sp * 0.8 + fi * 1.7)) * (0.012 + 0.020 * hash1(fi * 9.1));',
     '    vec2 q = base + off;',
     '    float d = length(p - q);',
     '    float pulse = 0.55 + 0.45 * sin(t * (0.35 + hash1(fi) * 0.45) + fi * 3.0);',
-    '    float core = exp(-pow(d / 0.0080, 2.0));',
-    '    float halo = exp(-pow(d / 0.030, 2.0)) * 0.45;',
+    '    float core = exp(-pow(d / 0.0042, 2.0));',
+    '    float halo = exp(-pow(d / 0.018, 2.0)) * 0.30;',
     '    vec3 warm = mix(vec3(1.0, 0.90, 0.55), vec3(0.85, 1.0, 0.60), hash1(fi * 4.4));',
     '    col += (core + halo * pulse) * warm * pulse;',
     '  }',
     '  return col;',
     '}',
 
-    /* силуэт елей: острые верхушки на строке */
+    /* силуэт елей: верхушки в долях высоты */
     'float treeLine(float x, float seed, float density){',
     '  float x2 = x * density + seed;',
     '  float n = noise(vec2(x2, seed * 1.7));',
-    '  float h = 0.050 + 0.120 * n;',
-    '  h += 0.050 * pow(abs(sin(x2 * 9.0 + n * 5.0)), 4.0);',
+    '  float h = 0.025 + 0.045 * n;',
+    '  h += 0.085 * pow(abs(sin(x2 * 9.0 + n * 4.0)), 10.0);',
     '  return h;',
     '}',
 
-    'vec3 modeForest(vec2 uv, vec2 p, float t){',
-    '  vec3 col = vec3(0.016, 0.026, 0.033);',
-    '  col += vec3(0.024, 0.036, 0.042) * (0.30 + 0.70 * uv.y);',
+    'vec3 modeForest(vec2 f, vec2 p, vec2 ext, float t){',
+    '  vec3 col = vec3(0.020, 0.030, 0.038);',
+    '  col += vec3(0.016, 0.024, 0.028) * f.y;',
 
-    /* луна за лесом */
-    '  vec2 moon = vec2(0.20, 0.24);',
-    '  float md = length(p - moon);',
-    '  col += exp(-pow(md / 0.030, 2.0)) * vec3(1.00, 1.00, 0.92) * 1.10;',
-    '  col += exp(-pow(md / 0.18, 2.0)) * vec3(0.16, 0.20, 0.19);',
+    /* луна */
+    '  vec2 moon = vec2(0.24, 0.76);',
+    '  vec2 mp = (moon - 0.5) * ext;',
+    '  float md = length(p - mp);',
+    '  col += exp(-pow(md / 0.030, 2.0)) * vec3(1.0, 1.0, 0.94) * 1.15;',
+    '  col += exp(-pow(md / 0.16, 2.0)) * vec3(0.14, 0.18, 0.17);',
 
-    /* туман */
-    '  float mist = fbm(vec2(p.x * 1.6 + t * 0.008, p.y * 2.4 - t * 0.004));',
-    '  col += mist * vec3(0.10, 0.135, 0.125) * smoothstep(0.42, -0.08, p.y);',
+    /* туман у горизонта */
+    '  float mist = fbm(vec2(f.x * 3.0 + t * 0.010, f.y * 5.0 - t * 0.004));',
+    '  col += mist * vec3(0.075, 0.10, 0.095) * smoothstep(0.58, 0.30, f.y);',
 
-    /* три слоя елей */
+    /* три слоя елей у нижней кромки */
     '  for (int l = 0; l < 3; l++){',
     '    float fl = float(l);',
-    '    float base = 0.04 - fl * 0.10;',
-    '    float h = treeLine(p.x, 3.0 + fl * 11.0, 0.55 + fl * 0.35);',
-    '    float edge = base + h;',
-    '    float mask = smoothstep(edge + 0.006, edge - 0.006, p.y);',
-    '    vec3 tree = mix(vec3(0.050, 0.080, 0.072), vec3(0.004, 0.009, 0.008), fl / 2.0);',
+    '    float base = 0.30 - fl * 0.055;',
+    '    float edge = base + treeLine(f.x, 3.0 + fl * 11.0, 0.9 + fl * 0.6);',
+    '    float mask = smoothstep(edge + 0.004, edge - 0.004, f.y);',
+    '    vec3 tree = mix(vec3(0.045, 0.072, 0.066), vec3(0.004, 0.010, 0.009), fl / 2.0);',
     '    col = mix(col, tree, mask);',
     '  }',
 
-    '  float vig = 1.0 - 0.35 * dot(uv - 0.5, uv - 0.5);',
+    '  float vig = 1.0 - 0.32 * dot(f - 0.5, f - 0.5);',
     '  return col * vig;',
     '}',
 
     /* мягкие полосы сияния над лесом */
-    'vec3 modeAurora(vec2 uv, vec2 p, float t){',
+    'vec3 modeAurora(vec2 f, vec2 p, vec2 ext, float t){',
     '  vec3 col = vec3(0.006, 0.011, 0.018);',
-    '  col += vec3(0.014, 0.020, 0.028) * (0.25 + 0.75 * uv.y);',
+    '  col += vec3(0.012, 0.018, 0.024) * f.y;',
 
-    '  for (int i = 0; i < 3; i++){',
+    '  for (int i = 0; i < 2; i++){',
     '    float fi = float(i);',
-    '    float x = p.x * (0.9 + fi * 0.25) + t * (0.02 + fi * 0.01) + fi * 3.0;',
-    '    float band = sin(x * 1.6 + fbm(vec2(p.x * 1.2 + t * 0.02, fi)) * 2.2);',
-    '    float y = 0.06 + fi * 0.08 + band * 0.12;',
-    '    float d = abs(p.y - y);',
-    '    float glow = exp(-pow(d / (0.075 + fi * 0.03), 2.0));',
-    '    vec3 c = mix(vec3(0.10, 0.55, 0.40), vec3(0.18, 0.35, 0.62), fi / 2.0);',
-    '    col += c * glow * (0.55 - fi * 0.08);',
+    '    float band = sin(f.x * (2.2 + fi * 0.8) + fbm(vec2(f.x * 1.6 + t * 0.02, fi)) * 2.0 + t * 0.04);',
+    '    float y = 0.50 + fi * 0.11 + band * 0.03;',
+    '    float d = abs(f.y - y);',
+    '    float glow = exp(-pow(d / (0.055 + fi * 0.02), 2.0));',
+    '    float curtain = 0.25 + 0.75 * fbm(vec2(f.x * 16.0 + t * 0.18, fi * 4.0 + t * 0.04));',
+    '    vec3 c = mix(vec3(0.10, 0.62, 0.44), vec3(0.16, 0.42, 0.64), fi);',
+    '    col += c * glow * curtain * (0.55 - fi * 0.18);',
     '  }',
 
-    '  for (int i = 0; i < 26; i++){',
+    '  for (int i = 0; i < 24; i++){',
     '    float fi = float(i);',
-    '    vec2 sp = vec2(hash1(fi * 1.7) - 0.5, (hash1(fi * 3.3) - 0.5) * 0.9);',
-    '    float d = length(p - sp);',
+    '    vec2 sf = vec2(hash1(fi * 1.7), hash1(fi * 3.3));',
+    '    float d = length(p - (sf - 0.5) * ext * 0.96);',
     '    float tw = 0.75 + 0.25 * sin(t * 0.5 + fi);',
-    '    col += exp(-pow(d / 0.0018, 2.0)) * tw * vec3(0.9, 0.95, 1.0) * 0.85;',
+    '    col += exp(-pow(d / 0.0014, 2.0)) * tw * vec3(0.9, 0.95, 1.0) * 0.8;',
     '  }',
 
     '  for (int l = 0; l < 2; l++){',
     '    float fl = float(l);',
-    '    float edge = 0.0 - fl * 0.09 + treeLine(p.x, 5.0 + fl * 13.0, 0.6 + fl * 0.4);',
-    '    float mask = smoothstep(edge + 0.006, edge - 0.006, p.y);',
+    '    float edge = 0.30 - fl * 0.06 + treeLine(f.x, 5.0 + fl * 13.0, 0.9 + fl * 0.7);',
+    '    float mask = smoothstep(edge + 0.004, edge - 0.004, f.y);',
     '    vec3 tree = mix(vec3(0.020, 0.040, 0.034), vec3(0.003, 0.008, 0.008), fl);',
     '    col = mix(col, tree, mask);',
     '  }',
 
-    '  float vig = 1.0 - 0.32 * dot(uv - 0.5, uv - 0.5);',
+    '  float vig = 1.0 - 0.30 * dot(f - 0.5, f - 0.5);',
     '  return col * vig;',
     '}',
 
     'void main(){',
-    '  vec2 uv = gl_FragCoord.xy / uRes;',
-    '  vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;',
+    '  vec2 f = gl_FragCoord.xy / uRes;',
+    '  float unit = min(uRes.x, uRes.y);',
+    '  vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / unit;',
+    '  vec2 ext = uRes / unit;',
     '  float t = uTime;',
     '  vec3 col;',
-    '  if (uMode == 0) { col = modeStars(uv, p, t); }',
-    '  else if (uMode == 1) { col = modeFireflies(uv, p, t); }',
-    '  else if (uMode == 2) { col = modeForest(uv, p, t); }',
-    '  else { col = modeAurora(uv, p, t); }',
+    '  if (uMode == 0) { col = modeStars(f, p, ext, t); }',
+    '  else if (uMode == 1) { col = modeFireflies(f, p, ext, t); }',
+    '  else if (uMode == 2) { col = modeForest(f, p, ext, t); }',
+    '  else { col = modeAurora(f, p, ext, t); }',
     '  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);',
     '}'
   ].join('\n');
