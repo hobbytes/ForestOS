@@ -55,6 +55,18 @@ en_notthemechange_1 = 'The color theme has been changed to '
 en_notthemechange_2 = 'Restart the system for the changes to take effect.'
 en_notthemeerror  = 'An error has occurred! Theme not installed'
 
+ru_shader_label = Анимированные обои
+ru_shader_hint = Живой фон на WebGL. Вернуться к картинке можно здесь же — выберите её выше.
+ru_shader_stars = Звёздное небо
+ru_shader_nebula = Туманность
+ru_shader_aurora = Сияние
+
+en_shader_label = Animated wallpaper
+en_shader_hint = A live WebGL background. Switch back to a picture right here — pick one above.
+en_shader_stars = Starfield
+en_shader_nebula = Nebula
+en_shader_aurora = Aurora
+
 [etc]
 ru_restart  = Перезагрузить
 ru_save_button  = Сохранить

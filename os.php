@@ -71,7 +71,11 @@ if($forestGuestMode){
 ?>
 <body style="position:fixed; width:100%; height:100%; z-index:-2000; overflow-x:hidden; overflow-y:hidden; transition: all 0.5s ease; text-rendering: optimizeLegibility;" class="ui-body backgroundtheme" >
   <div id="background-container">
+    <? if (!empty($wallShader)): ?>
+    <div id="fo-shader-bg" data-shader="<?echo htmlspecialchars($wallShader)?>"></div>
+    <? else: ?>
     <img id="background-wall" src="<?echo $mainwall?>" style="position: absolute; z-index: -99999; width:100%; height:100%; object-fit:cover; user-select:none;" draggable="false">
+    <? endif; ?>
   </div>
 <?
 
@@ -137,6 +141,7 @@ require 'system/core/library/js/core-js.php';
 <script src="<?echo $hashfile->filehash('system/core/library/js/nodes.js')?>"></script>
 <script src="<?echo $hashfile->filehash('system/core/library/js/mobile.js')?>"></script>
 <script src="<?echo $hashfile->filehash('system/core/library/js/shell-refresh.js')?>"></script>
+<script src="<?echo $hashfile->filehash('system/core/library/js/wallpaper-shader.js')?>"></script>
 </body>
 </html>
 <?

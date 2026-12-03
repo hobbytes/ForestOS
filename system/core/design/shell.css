@@ -1506,7 +1506,23 @@ body.fo-node-mode #fo-node-btn{
   }
   body.fo-mobile .backgroundtheme,
   body.fo-mobile .backgroundtheme img,
-  body.fo-mobile #background-container,
+  /* анимированные обои (WebGL-шейдер) */
+#fo-shader-bg{
+  position: fixed;
+  inset: 0;
+  z-index: -99999;
+  pointer-events: none;
+  overflow: hidden;
+  background: #02030a;
+}
+#fo-shader-bg canvas{
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+body.fo-mobile #fo-shader-bg canvas{ pointer-events: none !important; }
+
+body.fo-mobile #background-container,
   body.fo-mobile #background-container img,
   body.fo-mobile .desktop,
   body.fo-mobile .desktop * {

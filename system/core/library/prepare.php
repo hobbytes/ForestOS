@@ -174,10 +174,21 @@
 
 /*---------load wall---------*/
     function wall(){
-      global $auth, $mainwall, $hashfile, $prepare;
+      global $auth, $mainwall, $wallShader, $hashfile, $prepare;
       $emptyImage = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+      $wallShader = '';
       if ($auth->isAuth())
     {
+      /* анимированные обои: маркер важнее картинки */
+      $shaderFile = 'system/users/'.$_SESSION["loginuser"].'/settings/etc/wallshader.foc';
+      if (is_file($shaderFile)) {
+        $sid = trim((string)@file_get_contents($shaderFile));
+        if (in_array($sid, array('stars', 'nebula', 'aurora'), true)) {
+          $wallShader = $sid;
+          $mainwall = $emptyImage;
+          return;
+        }
+      }
       $file_ = 'system/users/'.$_SESSION["loginuser"].'/settings/etc/wall.jpg';
       if (file_exists($file_)){
         $mainwall = $hashfile->filehash($file_);
