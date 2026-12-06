@@ -121,8 +121,9 @@ if ($action === 'wallpaper') {
     if (!is_dir($etc)) { @mkdir($etc, 0777, true); }
     $shaderFile = $etc . '/wallshader.foc';
     $wallFile = $etc . '/wall.jpg';
-    $modes = array('stars', 'fireflies', 'forest', 'aurora', 'lake', 'snow', 'mist', 'rain', 'daylight');
+    /* шейдер — отдельный файл в system/core/design/shaders/<id>.glsl */
     $legacy = array('nebula' => 'stars', 'waves' => 'forest');
+    $wall = preg_replace('/^shader:/', '', (string)$wall);
     if (isset($legacy[$wall])) { $wall = $legacy[$wall]; }
 
     if ($wall === 'none') {
@@ -132,13 +133,14 @@ if ($action === 'wallpaper') {
         exit;
     }
 
-    if (preg_match('/^shader:([a-z0-9_-]+)$/', $wall, $m) && in_array($m[1], $modes, true)) {
-        if (@file_put_contents($shaderFile, $m[1]) === false) {
+    if (preg_match('/^[a-z0-9_-]{1,32}$/', $wall)
+        && is_file($doc . '/system/core/design/shaders/' . $wall . '.glsl')) {
+        if (@file_put_contents($shaderFile, $wall) === false) {
             st_fail('write_failed', 500);
         }
         @chmod($shaderFile, 0666);
         @unlink($wallFile);
-        echo json_encode(array('ok' => true, 'kind' => 'shader', 'shader' => $m[1]));
+        echo json_encode(array('ok' => true, 'kind' => 'shader', 'shader' => $wall));
         exit;
     }
 

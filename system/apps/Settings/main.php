@@ -67,13 +67,44 @@ if (is_file($settings . '/etc/theme.src')) {
 }
 $dark = is_file($settings . '/etc/dark.foc') && trim((string)@file_get_contents($settings . '/etc/dark.foc')) === '1';
 
-/* обои: статичная картинка или анимированный шейдер */
-$shaderModes = array('stars', 'fireflies', 'forest', 'aurora', 'lake', 'snow', 'mist', 'rain', 'daylight');
+/* обои: статичная картинка или анимированный шейдер.
+   Каждый шейдер — отдельный файл system/core/design/shaders/*.glsl;
+   подпись и превью берутся из шапки файла (// name:, name_en:, order:, preview:). */
+$shaderTiles = array();
+foreach (glob($DOC . '/system/core/design/shaders/*.glsl') ?: array() as $sf) {
+    $sid = basename($sf, '.glsl');
+    if (!preg_match('/^[a-z0-9_-]{1,32}$/', $sid)) { continue; }
+    $meta = array('name' => $sid, 'name_en' => '', 'preview' => '', 'order' => 1000);
+    $head = @file_get_contents($sf, false, null, 0, 4096);
+    if (is_string($head) && $head !== '') {
+        foreach (preg_split('/\r?\n/', $head) as $line) {
+            if (!preg_match('#^\s*//\s*(name|name_en|preview|order)\s*:\s*(.+)$#', $line, $mm)) { continue; }
+            $k = $mm[1];
+            $v = trim($mm[2]);
+            if ($k === 'order') { $meta['order'] = (int)$v; }
+            else { $meta[$k] = $v; }
+        }
+    }
+    $title = ($locale === 'en' && $meta['name_en'] !== '') ? $meta['name_en'] : $meta['name'];
+    $shaderTiles[] = array(
+        'id' => $sid,
+        'title' => $title !== '' ? $title : $sid,
+        'preview' => $meta['preview'],
+        'order' => $meta['order'],
+    );
+}
+usort($shaderTiles, function ($a, $b) {
+    if ($a['order'] !== $b['order']) { return $a['order'] - $b['order']; }
+    return strcasecmp($a['title'], $b['title']);
+});
+$shaderIds = array();
+foreach ($shaderTiles as $st) { $shaderIds[$st['id']] = true; }
+
 $wallShader = '';
 $shaderFile = $settings . '/etc/wallshader.foc';
 if (is_file($shaderFile)) {
     $sid = trim((string)@file_get_contents($shaderFile));
-    if (in_array($sid, $shaderModes, true)) { $wallShader = $sid; }
+    if (isset($shaderIds[$sid])) { $wallShader = $sid; }
 }
 $wallImgFile = $settings . '/etc/wall.jpg';
 $wallImgUrl = '';
@@ -91,17 +122,6 @@ foreach (glob($DOC . '/system/core/design/walls/*') as $wf) {
         'hash' => md5_file($wf),
     );
 }
-$shaderPreview = array(
-    'stars' => 'background:#000; background-image:radial-gradient(1.2px 1.2px at 18% 28%, #fff, transparent), radial-gradient(1px 1px at 62% 44%, #fff, transparent), radial-gradient(1px 1px at 80% 22%, #e9eef7, transparent), radial-gradient(1px 1px at 35% 72%, #dfe6f2, transparent), radial-gradient(1px 1px at 72% 84%, #fff, transparent);',
-    'fireflies' => 'background:radial-gradient(circle at 60% 56%, rgba(255,232,150,.95) 0%, rgba(150,170,90,.22) 9%, #0a1410 42%, #050a08 100%);',
-    'forest' => 'background:linear-gradient(180deg, #05080c 0%, #0b1318 52%, #060a09 100%), radial-gradient(circle at 30% 28%, rgba(220,230,220,.35), transparent 26%); background-blend-mode:screen;',
-    'aurora' => 'background:radial-gradient(ellipse at 50% 46%, rgba(40,180,140,.45), transparent 58%), linear-gradient(180deg, #04070c 0%, #07131a 55%, #040806 100%);',
-    'lake' => 'background:linear-gradient(180deg, #0a121a 0%, #0c1822 44%, #050b10 44%), radial-gradient(circle at 64% 22%, #f2f5f2 0%, rgba(230,240,240,.25) 8%, transparent 26%);',
-    'snow' => 'background:radial-gradient(circle at 38% 26%, rgba(255,255,255,.45), transparent 26%), linear-gradient(180deg, #0a1118 0%, #0d1820 62%, #04080a 100%);',
-    'mist' => 'background:linear-gradient(180deg, #0d1214 0%, #1b2224 46%, #0a0f10 100%);',
-    'rain' => 'background:repeating-linear-gradient(105deg, rgba(255,255,255,.10) 0 1px, transparent 1px 9px), linear-gradient(180deg, #0b1117 0%, #0e1720 60%, #05090c 100%);',
-    'daylight' => 'background:linear-gradient(180deg, #050a16 0%, #2a3a6a 22%, #e08a4a 48%, #ffd9a0 54%, #4a86c8 78%, #050a16 100%);',
-);
 $swatches = array('#5fe08c', '#63b3ff', '#b48cff', '#ff8fab', '#ffb454', '#8ee06a', '#ff6b6b', '#64d2c8');
 $zones = array('Europe/Moscow', 'Europe/Kaliningrad', 'Europe/Samara', 'Asia/Yekaterinburg', 'Asia/Novosibirsk', 'Asia/Krasnoyarsk', 'Asia/Irkutsk', 'Asia/Vladivostok', 'Europe/Kiev', 'Europe/Minsk', 'Asia/Almaty', 'UTC');
 
@@ -306,10 +326,10 @@ $AppContainer->StartContainer();
       <div class="set-card">
         <div class="set-lbl"><? echo htmlspecialchars($T('wall_animated')) ?></div>
         <div class="set-walls">
-          <? foreach ($shaderModes as $sm): ?>
-            <button type="button" class="set-wall<? echo $wallShader === $sm ? ' is-on' : '' ?>" data-wall="shader:<? echo $sm ?>">
-              <span class="set-wall-prev" style="<? echo $shaderPreview[$sm] ?>"></span>
-              <span class="set-wall-name"><? echo htmlspecialchars($T('shader_' . $sm)) ?></span>
+          <? foreach ($shaderTiles as $st): ?>
+            <button type="button" class="set-wall<? echo $wallShader === $st['id'] ? ' is-on' : '' ?>" data-wall="shader:<? echo $st['id'] ?>">
+              <span class="set-wall-prev" style="<? echo htmlspecialchars($st['preview']) ?>"></span>
+              <span class="set-wall-name"><? echo htmlspecialchars($st['title']) ?></span>
             </button>
           <? endforeach; ?>
         </div>

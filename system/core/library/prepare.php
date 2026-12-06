@@ -183,10 +183,12 @@
       $shaderFile = 'system/users/'.$_SESSION["loginuser"].'/settings/etc/wallshader.foc';
       if (is_file($shaderFile)) {
         $sid = trim((string)@file_get_contents($shaderFile));
-        /* старые id (nebula, waves) — к новым тематическим режимам */
+        /* старые id (nebula, waves) — к новым режимам; шейдер должен лежать
+           отдельным файлом в system/core/design/shaders/ */
         $legacy = array('nebula' => 'stars', 'waves' => 'forest');
         if (isset($legacy[$sid])) { $sid = $legacy[$sid]; }
-        if (in_array($sid, array('stars', 'fireflies', 'forest', 'aurora', 'lake', 'snow', 'mist', 'rain', 'daylight'), true)) {
+        if (preg_match('/^[a-z0-9_-]{1,32}$/', $sid)
+            && is_file($_SERVER['DOCUMENT_ROOT'] . '/system/core/design/shaders/' . $sid . '.glsl')) {
           $wallShader = $sid;
           $mainwall = $emptyImage;
           return;
