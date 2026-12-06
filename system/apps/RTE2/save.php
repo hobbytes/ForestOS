@@ -84,6 +84,27 @@ function rte2_forbidden(string $abs, string $doc): bool
     return false;
 }
 
+/* администратор (superuser) может открыть любой файл внутри установки */
+function rte2_is_admin(): bool
+{
+    $me = (string)($_SESSION['loginuser'] ?? '');
+    if ($me === '') {
+        return false;
+    }
+    if (!empty($_SESSION['superuser']) && strcasecmp($me, (string)$_SESSION['superuser']) === 0) {
+        return true;
+    }
+    try {
+        require_once rtrim((string)$_SERVER['DOCUMENT_ROOT'], '/') . '/system/core/library/bd_inc.php';
+        $pdo = new PDO(DB_DSN, DB_USERNAME, DB_PASSWORD);
+        $st = $pdo->prepare('SELECT status FROM forestusers WHERE login = ? LIMIT 1');
+        $st->execute(array($me));
+        return strcasecmp((string)$st->fetchColumn(), 'superuser') === 0;
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
 function rte2_format_of(string $path): string
 {
     $ext = strtolower((string)pathinfo($path, PATHINFO_EXTENSION));
@@ -139,7 +160,7 @@ if ($mode === 'save') {
     if (!rte2_inside($abs, $DOC)) {
         rte2_out(array('ok' => false, 'error' => 'outside'), 403);
     }
-    if (rte2_forbidden($abs, $DOC)) {
+    if (rte2_forbidden($abs, $DOC) && !rte2_is_admin()) {
         rte2_out(array('ok' => false, 'error' => 'forbidden'), 403);
     }
     if (!is_file($abs)) {
@@ -193,7 +214,7 @@ if ($mode === 'saveas') {
     }
 
     $abs = $dirReal . '/' . $name;
-    if (rte2_forbidden($abs, $DOC)) {
+    if (rte2_forbidden($abs, $DOC) && !rte2_is_admin()) {
         rte2_out(array('ok' => false, 'error' => 'forbidden'), 403);
     }
     if (is_file($abs) && (string)($_POST['overwrite'] ?? '') !== '1') {

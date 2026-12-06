@@ -141,7 +141,11 @@
         el.name.title = target || '';
       }
       if (el.path) {
-        el.path.textContent = p;
+        var pathText = p;
+        if (boot.systemFile && boot.admin) {
+          pathText = p + '   ·   ' + T('system_file');
+        }
+        el.path.textContent = pathText;
         el.path.title = p;
       }
       if (el.fmt) {
@@ -568,6 +572,7 @@
     function doSave() {
       if (!target) { openSaveAs(); return; }
       if (saving) { return; }
+      if (boot.systemFile && boot.admin && !window.confirm(T('system_confirm'))) { return; }
       saving = true;
       setState('saving', T('status_saving'));
       persist('save', { file: target }).then(function (res) {

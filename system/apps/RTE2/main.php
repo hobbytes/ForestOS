@@ -119,6 +119,27 @@ function rte2_forbidden(string $abs, string $doc): bool
     return false;
 }
 
+/* администратор (superuser) может открыть любой файл внутри установки */
+function rte2_is_admin(): bool
+{
+    $me = (string)($_SESSION['loginuser'] ?? '');
+    if ($me === '') {
+        return false;
+    }
+    if (!empty($_SESSION['superuser']) && strcasecmp($me, (string)$_SESSION['superuser']) === 0) {
+        return true;
+    }
+    try {
+        require_once rtrim((string)$_SERVER['DOCUMENT_ROOT'], '/') . '/system/core/library/bd_inc.php';
+        $pdo = new PDO(DB_DSN, DB_USERNAME, DB_PASSWORD);
+        $st = $pdo->prepare('SELECT status FROM forestusers WHERE login = ? LIMIT 1');
+        $st->execute(array($me));
+        return strcasecmp((string)$st->fetchColumn(), 'superuser') === 0;
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
 function rte2_candidate(string $raw, string $doc): ?string
 {
     $raw = trim(str_replace('\\', '/', $raw));
@@ -162,7 +183,7 @@ if ($requested !== '') {
         $real = str_replace('\\', '/', $real);
         if (!rte2_inside($real, $DOC)) {
             $loadError = 'outside';
-        } elseif (rte2_forbidden($real, $DOC)) {
+        } elseif (rte2_forbidden($real, $DOC) && !rte2_is_admin()) {
             $loadError = 'forbidden';
         } elseif (!is_file($real) || !is_readable($real)) {
             $loadError = 'not_found';
@@ -207,6 +228,9 @@ $boot = array(
     'requested' => ($requested !== '') ? basename(str_replace('\\', '/', $requested)) : '',
     'launcher' => $Destination,
     'locale' => $locale,
+    /* админ может открыть и сохранить системный файл — показываем бейдж */
+    'admin' => rte2_is_admin(),
+    'systemFile' => ($target !== '' && (strpos('/' . $target, '/system/') === 0 || rte2_forbidden($DOC . '/' . $target, $DOC))),
     'i18n' => $L,
 );
 
