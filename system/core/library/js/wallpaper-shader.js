@@ -14,7 +14,7 @@
 (function () {
   'use strict';
 
-  var MODES = { stars: 0, fireflies: 1, forest: 2, aurora: 3, lake: 4, snow: 5, mist: 6 };
+  var MODES = { stars: 0, fireflies: 1, forest: 2, aurora: 3, lake: 4, snow: 5, mist: 6, rain: 7, daylight: 8 };
   /* старые id из сохранённых настроек */
   var LEGACY = { nebula: 'stars', waves: 'forest' };
 
@@ -42,6 +42,7 @@
     'uniform vec2 uRes;',
     'uniform float uTime;',
     'uniform int uMode;',
+    'uniform float uDay;',
 
     'float hash21(vec2 p){',
     '  p = fract(p * vec2(443.897, 441.423));',
@@ -281,6 +282,88 @@
     '  return col * vig;',
     '}',
 
+    /* дождь: три слоя струй, дымка и тёмный лес */
+    'float rainLayer(vec2 f, float t, float speed, float scale, float slant){',
+    '  vec2 q = vec2(f.x * scale + f.y * slant * scale, (f.y + t * speed) * scale * 0.20);',
+    '  vec2 cell = floor(q);',
+    '  vec2 g = fract(q);',
+    '  float h = hash21(cell);',
+    '  float streak = smoothstep(0.045, 0.0, abs(g.x - 0.5)) * smoothstep(0.92, 0.0, g.y) * step(0.52, h);',
+    '  return streak * (0.30 + 0.70 * h);',
+    '}',
+
+    'vec3 modeRain(vec2 f, vec2 p, vec2 ext, float t){',
+    '  vec3 col = vec3(0.022, 0.030, 0.040);',
+    '  col += vec3(0.014, 0.020, 0.028) * f.y;',
+
+    '  float r = 0.0;',
+    '  r += rainLayer(f, t, 1.10, 16.0, 0.35) * 0.55;',
+    '  r += rainLayer(f, t * 1.15, 1.55, 28.0, 0.30) * 0.40;',
+    '  r += rainLayer(f, t * 0.85, 0.85, 9.0, 0.42) * 0.65;',
+    '  col += r * vec3(0.55, 0.62, 0.70) * 0.42;',
+
+    '  col += fbm(vec2(f.x * 2.0 + t * 0.02, f.y * 3.0)) * vec3(0.020, 0.028, 0.034);',
+
+    '  float edge = 0.20 + treeLine(f.x, 11.0, 0.8) * 0.50;',
+    '  col = mix(col, vec3(0.010, 0.015, 0.017), smoothstep(edge + 0.004, edge - 0.004, f.y));',
+
+    '  float vig = 1.0 - 0.28 * dot(f - 0.5, f - 0.5);',
+    '  return col * vig;',
+    '}',
+
+    /* сутки: небо, солнце и луна зависят от местного времени (uDay) */
+    'vec3 modeDaylight(vec2 f, vec2 p, vec2 ext, float t){',
+    '  float h = uDay * 24.0;',
+    '  float sun = sin((h - 6.0) / 24.0 * 6.28318);',
+
+    '  vec3 topNight = vec3(0.008, 0.016, 0.038);',
+    '  vec3 botNight = vec3(0.028, 0.042, 0.070);',
+    '  vec3 topDay   = vec3(0.170, 0.400, 0.680);',
+    '  vec3 botDay   = vec3(0.520, 0.700, 0.850);',
+
+    '  float dayMix = smoothstep(-0.12, 0.25, sun);',
+    '  vec3 top = mix(topNight, topDay, dayMix);',
+    '  vec3 bot = mix(botNight, botDay, dayMix);',
+
+    '  float warm = exp(-pow(sun / 0.16, 2.0));',
+    '  top = mix(top, vec3(0.30, 0.20, 0.34), warm * 0.45);',
+    '  bot = mix(bot, vec3(0.95, 0.48, 0.22), warm * 0.75);',
+
+    '  vec3 col = mix(bot, top, smoothstep(0.0, 1.0, f.y));',
+
+    '  float dayT = clamp((h - 6.0) / 12.0, 0.0, 1.0);',
+    '  vec2 sunPos = vec2(0.16 + 0.68 * dayT, 0.24 + 0.48 * sin(dayT * 3.14159));',
+    '  float nightT = (h >= 18.0 ? (h - 18.0) : (h + 6.0)) / 12.0;',
+    '  vec2 moonPos = vec2(0.16 + 0.68 * nightT, 0.24 + 0.48 * sin(nightT * 3.14159));',
+
+    '  float sunVis = smoothstep(-0.12, 0.05, sun);',
+    '  float moonVis = smoothstep(-0.03, -0.20, sun);',
+
+    '  vec2 sp = (sunPos - 0.5) * ext;',
+    '  col += exp(-pow(length(p - sp) / 0.022, 2.0)) * vec3(1.0, 0.94, 0.78) * 1.20 * sunVis;',
+    '  col += exp(-pow(length(p - sp) / 0.10, 2.0)) * vec3(0.95, 0.62, 0.30) * 0.22 * sunVis;',
+
+    '  vec2 mp = (moonPos - 0.5) * ext;',
+    '  col += exp(-pow(length(p - mp) / 0.020, 2.0)) * vec3(0.95, 0.97, 1.0) * 1.10 * moonVis;',
+    '  col += exp(-pow(length(p - mp) / 0.09, 2.0)) * vec3(0.35, 0.42, 0.55) * 0.22 * moonVis;',
+
+    '  float starVis = 1.0 - smoothstep(-0.22, 0.05, sun);',
+    '  for (int i = 0; i < 40; i++){',
+    '    float fi = float(i);',
+    '    vec2 sf = vec2(hash1(fi * 1.37), hash1(fi * 2.71));',
+    '    float d = length(p - (sf - 0.5) * ext * 0.96);',
+    '    float tw = 0.70 + 0.30 * sin(t * 0.5 + fi);',
+    '    col += exp(-pow(d / 0.0014, 2.0)) * tw * starVis * vec3(0.9, 0.95, 1.0) * 0.9;',
+    '  }',
+
+    '  float edge = 0.16 + treeLine(f.x, 15.0, 1.6) * 0.45;',
+    '  vec3 tree = mix(vec3(0.010, 0.020, 0.016), vec3(0.050, 0.060, 0.045), 1.0 - dayMix);',
+    '  col = mix(col, tree, smoothstep(edge + 0.005, edge - 0.005, f.y));',
+
+    '  float vig = 1.0 - 0.25 * dot(f - 0.5, f - 0.5);',
+    '  return col * vig;',
+    '}',
+
     'void main(){',
     '  vec2 f = gl_FragCoord.xy / uRes;',
     '  float unit = min(uRes.x, uRes.y);',
@@ -294,7 +377,9 @@
     '  else if (uMode == 3) { col = modeAurora(f, p, ext, t); }',
     '  else if (uMode == 4) { col = modeLake(f, p, ext, t); }',
     '  else if (uMode == 5) { col = modeSnow(f, p, ext, t); }',
-    '  else { col = modeMist(f, p, ext, t); }',
+    '  else if (uMode == 6) { col = modeMist(f, p, ext, t); }',
+    '  else if (uMode == 7) { col = modeRain(f, p, ext, t); }',
+    '  else { col = modeDaylight(f, p, ext, t); }',
     '  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);',
     '}'
   ].join('\n');
@@ -329,6 +414,7 @@
     uniforms.res = gl.getUniformLocation(program, 'uRes');
     uniforms.time = gl.getUniformLocation(program, 'uTime');
     uniforms.mode = gl.getUniformLocation(program, 'uMode');
+    uniforms.day = gl.getUniformLocation(program, 'uDay');
     return true;
   }
 
@@ -369,12 +455,30 @@
     }
   }
 
+  var dayCache = { at: 0, v: 0 };
+
+  /* доля суток 0..1: локальное время устройства, либо data-hour для превью */
+  function dayFraction() {
+    var attr = host ? host.getAttribute('data-hour') : null;
+    if (attr !== null && attr !== '') {
+      var forced = parseFloat(attr);
+      if (!isNaN(forced)) { return (((forced % 24) + 24) % 24) / 24; }
+    }
+    var now = Date.now();
+    if (now - dayCache.at < 5000) { return dayCache.v; }
+    var d = new Date();
+    dayCache.at = now;
+    dayCache.v = (d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds()) / 86400;
+    return dayCache.v;
+  }
+
   function render(time) {
     var t = (time - startTime) / 1000;
     if (pauseAt) { t -= (performance.now() - pauseAt) / 1000; }
     gl.uniform2f(uniforms.res, canvas.width, canvas.height);
     gl.uniform1f(uniforms.time, t);
     gl.uniform1i(uniforms.mode, MODES[mode] || 0);
+    gl.uniform1f(uniforms.day, dayFraction());
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -512,7 +616,18 @@
   }
 
   window.FO_WALL_SHADER = { mount: mount, set: set, stop: stop, destroy: destroy };
-  window.FO_WALL = { setShader: setShader, setImage: setImage };
+  window.FO_WALL = {
+    setShader: setShader,
+    setImage: setImage,
+    /* h = 0..24 чтобы посмотреть «сутки» в нужный час, null — вернуть реальное время */
+    setHour: function (h) {
+      var el = document.getElementById('fo-shader-bg');
+      if (!el) { return; }
+      if (h === null || h === undefined) { el.removeAttribute('data-hour'); }
+      else { el.setAttribute('data-hour', String(h)); }
+      if (reduced && gl) { render(startTime); }
+    }
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', mount);

@@ -68,7 +68,7 @@ if (is_file($settings . '/etc/theme.src')) {
 $dark = is_file($settings . '/etc/dark.foc') && trim((string)@file_get_contents($settings . '/etc/dark.foc')) === '1';
 
 /* обои: статичная картинка или анимированный шейдер */
-$shaderModes = array('stars', 'fireflies', 'forest', 'aurora', 'lake', 'snow', 'mist');
+$shaderModes = array('stars', 'fireflies', 'forest', 'aurora', 'lake', 'snow', 'mist', 'rain', 'daylight');
 $wallShader = '';
 $shaderFile = $settings . '/etc/wallshader.foc';
 if (is_file($shaderFile)) {
@@ -99,6 +99,8 @@ $shaderPreview = array(
     'lake' => 'background:linear-gradient(180deg, #0a121a 0%, #0c1822 44%, #050b10 44%), radial-gradient(circle at 64% 22%, #f2f5f2 0%, rgba(230,240,240,.25) 8%, transparent 26%);',
     'snow' => 'background:radial-gradient(circle at 38% 26%, rgba(255,255,255,.45), transparent 26%), linear-gradient(180deg, #0a1118 0%, #0d1820 62%, #04080a 100%);',
     'mist' => 'background:linear-gradient(180deg, #0d1214 0%, #1b2224 46%, #0a0f10 100%);',
+    'rain' => 'background:repeating-linear-gradient(105deg, rgba(255,255,255,.10) 0 1px, transparent 1px 9px), linear-gradient(180deg, #0b1117 0%, #0e1720 60%, #05090c 100%);',
+    'daylight' => 'background:linear-gradient(180deg, #050a16 0%, #2a3a6a 22%, #e08a4a 48%, #ffd9a0 54%, #4a86c8 78%, #050a16 100%);',
 );
 $swatches = array('#5fe08c', '#63b3ff', '#b48cff', '#ff8fab', '#ffb454', '#8ee06a', '#ff6b6b', '#64d2c8');
 $zones = array('Europe/Moscow', 'Europe/Kaliningrad', 'Europe/Samara', 'Asia/Yekaterinburg', 'Asia/Novosibirsk', 'Asia/Krasnoyarsk', 'Asia/Irkutsk', 'Asia/Vladivostok', 'Europe/Kiev', 'Europe/Minsk', 'Asia/Almaty', 'UTC');
