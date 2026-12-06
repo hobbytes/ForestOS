@@ -123,6 +123,22 @@ function rte2_write(string $path, string $data): bool
         @chmod($path, 0666);
         $ok = @file_put_contents($path, $data, LOCK_EX);
     }
+    if ($ok === false) {
+        /* файл принадлежит другому пользователю, но каталог может быть
+           доступен на запись: пишем во временный файл и заменяем им цель */
+        $dir = dirname($path);
+        $tmp = @tempnam($dir, '.rte2-');
+        if ($tmp !== false) {
+            $bytes = @file_put_contents($tmp, $data, LOCK_EX);
+            if ($bytes !== false) {
+                @chmod($tmp, 0666);
+                if (@rename($tmp, $path)) {
+                    return true;
+                }
+            }
+            @unlink($tmp);
+        }
+    }
     return $ok !== false;
 }
 
