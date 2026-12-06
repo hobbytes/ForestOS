@@ -274,6 +274,13 @@
 
 .rte2-editor:focus { outline: none; }
 
+/* обычный текст (код, .glsl, .php…): сохраняем переводы строк и отступы */
+.rte2-editor.is-plain {
+  white-space: pre-wrap;
+  tab-size: 4;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
 .rte2-editor:empty::before {
   content: attr(data-placeholder);
   color: var(--rte2-muted);

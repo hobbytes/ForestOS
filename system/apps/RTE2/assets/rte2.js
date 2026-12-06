@@ -165,6 +165,27 @@
     function getHtml() { return ed.innerHTML; }
 
     function getText() {
+      if (format === 'text') {
+        /* текст собираем сами: innerText схлопывает отступы и добавляет
+           лишние переводы строк на каждый блок */
+        var out = [];
+        (function walk(node) {
+          if (!node) { return; }
+          if (node.nodeType === 3) { out.push(node.nodeValue); return; }
+          if (node.nodeType !== 1) { return; }
+          var name = node.nodeName.toLowerCase();
+          if (name === 'br') { out.push('\n'); return; }
+          var block = (name === 'div' || name === 'p' || name === 'li'
+            || name === 'h1' || name === 'h2' || name === 'h3' || name === 'blockquote');
+          for (var i = 0; i < node.childNodes.length; i++) { walk(node.childNodes[i]); }
+          if (block) { out.push('\n'); }
+        })(ed);
+        var s = out.join('').replace(/\u00a0/g, ' ');
+        /* хвост: возвращаем ровно столько переводов, сколько было в файле */
+        s = s.replace(/\n+$/, '');
+        if (plainTail > 0) { s += new Array(plainTail + 1).join('\n'); }
+        return s;
+      }
       var t = (typeof ed.innerText === 'string') ? ed.innerText : ed.textContent;
       return String(t || '').replace(/\u00a0/g, ' ');
     }
@@ -178,20 +199,18 @@
       normalize();
     }
 
+    var plainTail = 0; /* сколько \n было в конце исходного текста */
+
     function setPlain(text) {
-      ed.textContent = '';
-      var lines = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-      var frag = document.createDocumentFragment();
-      for (var i = 0; i < lines.length; i++) {
-        var line = document.createElement('div');
-        if (lines[i] === '') {
-          line.appendChild(document.createElement('br'));
-        } else {
-          line.textContent = lines[i];
-        }
-        frag.appendChild(line);
-      }
-      ed.appendChild(frag);
+      /* текст кладём как есть: один текстовый узел с \n, без <div> на строку.
+         Хвостовые переводы строк убираем: contenteditable добавляет к ним
+         служебный <br>, из-за которого файл рос на строку при каждом сохранении. */
+      ed.classList.add('is-plain');
+      var s = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      var m = s.match(/\n*$/);
+      plainTail = m ? m[0].length : 0;
+      if (plainTail > 0) { s = s.slice(0, s.length - plainTail); }
+      ed.textContent = s;
     }
 
     function updateCounts() {
